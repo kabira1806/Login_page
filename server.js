@@ -5,7 +5,11 @@ const bcrypt = require("bcrypt");
 
 const app = express();
 app.use(express.json());          // lets us read JSON from requests
-app.use(express.static("public")); // serves the HTML page
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 // Connect to MongoDB (for Atlas, paste your connection string here)
 mongoose
