@@ -1,30 +1,28 @@
-require("dotenv").config()
+require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const path = require("path");
 
 const app = express();
-app.use(express.json());          // lets us read JSON from requests
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// Connect to MongoDB (for Atlas, paste your connection string here)
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
   .catch((err) => console.error("DB error:", err));
 
-// What a user looks like in the database
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true, trim: true },
-  password: { type: String, required: true }, // will hold the HASH
+  password: { type: String, required: true },
 });
 const User = mongoose.model("User", userSchema);
 
-// REGISTER: create a new user
 app.post("/register", async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -33,7 +31,7 @@ app.post("/register", async (req, res) => {
       return res.status(400).json({ message: "Username and password required" });
     }
 
-    const hash = await bcrypt.hash(password, 10); // 10 = hashing strength
+    const hash = await bcrypt.hash(password, 10);
     await User.create({ username, password: hash });
 
     res.status(201).json({ message: "Registered successfully" });
@@ -41,11 +39,11 @@ app.post("/register", async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({ message: "Username already taken" });
     }
+    console.error(err);
     res.status(500).json({ message: "Server error" });
   }
 });
 
-// LOGIN: check credentials
 app.post("/login", async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -58,12 +56,12 @@ app.post("/login", async (req, res) => {
     const match = user && (await bcrypt.compare(password, user.password));
 
     if (!match) {
-      // Same message for both cases, so attackers can't tell which was wrong
       return res.status(401).json({ message: "Invalid username or password" });
     }
 
     res.json({ message: "Login successful" });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ message: "Server error" });
   }
 });
