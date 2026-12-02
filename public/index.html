@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="brand">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+      <h1>Your space,<br />your account.</h1>
+      <p>Create an account or log in.</p>
+    </aside>
+
+    <main class="panel">
+      <div class="tabs" id="tabs">
+        <span class="tab-slider"></span>
+        <button class="tab active" data-mode="login" type="button">Login</button>
+        <button class="tab" data-mode="register" type="button">Register</button>
+      </div>
+
+      <h2 id="title">Welcome back</h2>
+      <p class="hint" id="hint">Enter your details to continue.</p>
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" placeholder="Enter your username" autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" />
+        <button class="eye" id="eye" type="button">Show</button>
+      </div>
+
+      <button class="submit" id="submit" type="button">Login</button>
+      <p id="msg" role="status"></p>
+    </main>
+  </div>
+
+  <script>
+    let mode = "login";
+    const $ = (id) => document.getElementById(id);
+    const copy = {
+      login:    { title: "Welcome back",     hint: "Enter your details to continue.",   btn: "Login" },
+      register: { title: "Create an account", hint: "Pick a username and a password.", btn: "Register" },
+    };
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        mode = tab.dataset.mode;
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        $("tabs").classList.toggle("register", mode === "register");
+        $("title").textContent = copy[mode].title;
+        $("hint").textContent = copy[mode].hint;
+        $("submit").textContent = copy[mode].btn;
+        $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+        $("msg").textContent = "";
+      });
+    });
+
+    $("eye").addEventListener("click", () => {
+      const p = $("password");
+      const hidden = p.type === "password";
+      p.type = hidden ? "text" : "password";
+      $("eye").textContent = hidden ? "Hide" : "Show";
+    });
+
+    function show(text, ok) {
+      $("msg").textContent = text;
+      $("msg").className = ok ? "success" : "error";
+    }
+
+    async function submit() {
+      const username = $("username").value.trim();
+      const password = $("password").value;
+
+      if (!username || !password) return show("Enter username and password", false);
+      if (mode === "register" && password.length < 6) return show("Password must be at least 6 characters", false);
+
+      $("submit").disabled = true;
+      try {
+        const res = await fetch("/" + mode, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        show(data.message, res.ok);
+      } catch (e) {
+        show("Cannot reach the server", false);
+      }
+      $("submit").disabled = false;
+    }
+
+    $("submit").addEventListener("click", submit);
+    document.querySelectorAll("input").forEach((i) =>
+      i.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); })
+    );
+  </script>
+</body>
+</html>
